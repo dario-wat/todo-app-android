@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three checklist rows on a 108dp adaptive canvas (safe zone = central 66dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- row 1: checked -->
+    <path android:fillColor="#FFFFFF" android:pathData="M32,40a6,6 0,1 1,12 0a6,6 0,1 1,-12 0z" />
+    <path android:strokeColor="#9A7BF0" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M35.2,40.2l2,2l3.8,-4" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.6" android:pathData="M50,38h24a2,2 0,0 1,0 4h-24a2,2 0,0 1,0 -4z" />
+    <!-- row 2: checked -->
+    <path android:fillColor="#FFFFFF" android:pathData="M32,54a6,6 0,1 1,12 0a6,6 0,1 1,-12 0z" />
+    <path android:strokeColor="#C276DA" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M35.2,54.2l2,2l3.8,-4" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.6" android:pathData="M50,52h18a2,2 0,0 1,0 4h-18a2,2 0,0 1,0 -4z" />
+    <!-- row 3: open -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:pathData="M33,68a5,5 0,1 1,10 0a5,5 0,1 1,-10 0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M50,66h22a2,2 0,0 1,0 4h-22a2,2 0,0 1,0 -4z" />
+</vector>

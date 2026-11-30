@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto Backup (API < 31): back up the todo data file. -->
+<full-backup-content>
+    <include domain="file" path="todo.json" />
+</full-backup-content>
