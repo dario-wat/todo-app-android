@@ -96,6 +96,7 @@ import com.example.todo.ui.components.ListIcons
 import com.example.todo.ui.components.ProgressLine
 import com.example.todo.ui.components.RoundCheck
 import com.example.todo.ui.components.SectionLabel
+import com.example.todo.ui.components.scrollIndicator
 import com.example.todo.ui.dialogs.ConfirmDialog
 import com.example.todo.ui.dialogs.TextInputDialog
 import com.example.todo.ui.edit.ListEditorSheet
@@ -227,7 +228,6 @@ fun ListScreen(list: TodoList, repo: Repository, onBack: () -> Unit, onDeleted: 
           repo.editSublist(list.id, sub.id, n, hide)
           tabSettings = null
         },
-        onClearChecked = { repo.clearChecked(list.id, sub.id) },
         onDelete = {
           repo.deleteSublist(list.id, sub.id)
           tabSettings = null
@@ -266,15 +266,14 @@ private fun TopBar(list: TodoList, color: Color, onBack: () -> Unit, onEdit: () 
     IconButton(onClick = onBack) { Icon(MaterialIcons.AutoMirrored.Filled.ArrowBack, "Back", tint = Palette.TextPrimary) }
     IconBadge(ListIcons.get(list.icon), color, size = 42.dp, modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onEdit))
     Spacer(Modifier.width(12.dp))
-    Column(Modifier.weight(1f)) {
-      Text(list.name, style = MaterialTheme.typography.headlineSmall, color = Palette.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-      val left = list.remaining
-      Text(
-        if (left == 0) "All caught up" else "$left left",
-        style = MaterialTheme.typography.bodySmall,
-        color = Palette.TextSecondary,
-      )
-    }
+    Text(
+      list.name,
+      style = MaterialTheme.typography.headlineSmall,
+      color = Palette.TextPrimary,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
+    )
     Box {
       IconButton(onClick = { menu = true }) { Icon(MaterialIcons.Filled.MoreVert, "More", tint = Palette.TextSecondary) }
       DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Palette.SurfaceHigher, shape = RoundedCornerShape(16.dp)) {
@@ -380,8 +379,8 @@ private fun SublistPage(
   LazyColumn(
     state = state,
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = Modifier.fillMaxSize(),
+    verticalArrangement = Arrangement.spacedBy(5.dp),
+    modifier = Modifier.fillMaxSize().scrollIndicator(state, color),
   ) {
     item(key = "header") { PageHeader(sub, color, onSettings) }
     if (sub.items.isEmpty()) item(key = "empty") { EmptyPage(sub, color, Modifier.animateItem()) }
@@ -440,7 +439,7 @@ private fun PageHeader(sub: Sublist, color: Color, onSettings: () -> Unit) {
 private fun ItemRow(item: TodoItem, color: Color, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
   val dismiss = rememberSwipeToDismissBoxState()
   val haptic = LocalHapticFeedback.current
-  val shape = RoundedCornerShape(18.dp)
+  val shape = RoundedCornerShape(14.dp)
   SwipeToDismissBox(
     state = dismiss,
     modifier = modifier,
@@ -459,7 +458,7 @@ private fun ItemRow(item: TodoItem, color: Color, onToggle: () -> Unit, onEdit: 
     Row(
       Modifier
         .fillMaxWidth()
-        .heightIn(min = 56.dp)
+        .heightIn(min = 44.dp)
         .clip(shape)
         .background(Palette.Surface)
         .border(1.dp, if (item.checked) Color.White.copy(alpha = 0.03f) else Color.White.copy(alpha = 0.06f), shape)
@@ -471,17 +470,17 @@ private fun ItemRow(item: TodoItem, color: Color, onToggle: () -> Unit, onEdit: 
           },
           onLongClickLabel = "Edit",
         )
-        .padding(start = 6.dp, end = 16.dp),
+        .padding(start = 2.dp, end = 14.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      RoundCheck(item.checked, color, onToggle)
-      Spacer(Modifier.width(4.dp))
+      RoundCheck(item.checked, color, onToggle, size = 21.dp)
+      Spacer(Modifier.width(2.dp))
       Text(
         item.text,
         style = MaterialTheme.typography.bodyLarge,
         color = textColor,
         textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
-        modifier = Modifier.weight(1f).padding(vertical = 14.dp),
+        modifier = Modifier.weight(1f).padding(vertical = 9.dp),
       )
     }
   }

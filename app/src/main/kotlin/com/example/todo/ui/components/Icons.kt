@@ -82,7 +82,6 @@ object AppIcons {
   }
   val Download by lazy { glyph("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z") }
   val Upload by lazy { glyph("Upload", "M9,16h6v-6h4l-7,-7 -7,7h4zM5,18h14v2H5z") }
-  val ClearAll by lazy { glyph("ClearAll", "M5,13h14v-2H5v2zM3,17h14v-2H3v2zM7,7v2h14V7H7z") }
 }
 
 /** Icons a list can pick, keyed by the stable name stored in JSON. Order = picker order. */

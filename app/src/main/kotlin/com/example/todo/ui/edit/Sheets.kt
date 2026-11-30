@@ -32,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -53,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import com.example.todo.data.ListColors
 import com.example.todo.data.Sublist
 import com.example.todo.data.TodoList
-import com.example.todo.ui.components.AppIcons
 import com.example.todo.ui.components.IconBadge
 import com.example.todo.ui.components.ListIcons
 import com.example.todo.ui.components.SectionLabel
@@ -80,9 +80,18 @@ fun ListEditorSheet(
   val color = parseColor(colorHex)
   val accent by animateColorAsState(color, label = "accent")
 
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Palette.SurfaceHigh) {
+  // Not draggable: scrolling the color/icon pickers used to fling the sheet closed.
+  // It closes with the back button, a tap outside, or Save.
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = state,
+    sheetGesturesEnabled = false,
+    dragHandle = null,
+    containerColor = Palette.SurfaceHigh,
+    properties = DarkSheetProperties,
+  ) {
     Column(
-      Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp),
+      Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 28.dp).navigationBarsPadding().padding(bottom = 16.dp),
     ) {
       Text(if (existing == null) "New list" else "Edit list", style = MaterialTheme.typography.headlineSmall, color = Palette.TextPrimary)
       Spacer(Modifier.height(20.dp))
@@ -187,7 +196,17 @@ private fun IconTile(icon: ImageVector, color: Color, selected: Boolean, onClick
   }
 }
 
-/** Settings for one tab: rename, hide-checked behaviour, clear completed, delete. */
+/**
+ * Sheets live in their own window, which doesn't inherit the activity's dark system bars: on
+ * 3-button navigation Android then drew a white bar under the sheet. Force dark bar icons/scrim.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private val DarkSheetProperties = ModalBottomSheetProperties(
+  isAppearanceLightStatusBars = false,
+  isAppearanceLightNavigationBars = false,
+)
+
+/** Settings for one tab: rename, hide-checked behaviour, delete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SublistSheet(
@@ -196,7 +215,6 @@ fun SublistSheet(
   canDelete: Boolean,
   onDismiss: () -> Unit,
   onSave: (name: String, hideChecked: Boolean) -> Unit,
-  onClearChecked: () -> Unit,
   onDelete: () -> Unit,
 ) {
   val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -204,7 +222,7 @@ fun SublistSheet(
   var hide by rememberSaveable(sublist.id) { mutableStateOf(sublist.hideChecked) }
   var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Palette.SurfaceHigh) {
+  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Palette.SurfaceHigh, properties = DarkSheetProperties) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
       Text("Tab settings", style = MaterialTheme.typography.headlineSmall, color = Palette.TextPrimary)
       Spacer(Modifier.height(20.dp))
@@ -251,9 +269,6 @@ fun SublistSheet(
         )
       }
       Spacer(Modifier.height(8.dp))
-      SheetAction(AppIcons.ClearAll, "Clear checked items (${sublist.done})", Palette.TextPrimary, enabled = sublist.done > 0) {
-        onClearChecked()
-      }
       SheetAction(MaterialIcons.Filled.Delete, if (canDelete) "Delete tab" else "Delete tab (a list needs at least one)", Palette.Danger, enabled = canDelete) {
         confirmDelete = true
       }

@@ -20,13 +20,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons as MaterialIcons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -49,7 +50,7 @@ import com.example.todo.data.TodoList
 import com.example.todo.ui.components.GlowBackground
 import com.example.todo.ui.components.IconBadge
 import com.example.todo.ui.components.ListIcons
-import com.example.todo.ui.components.ProgressLine
+import com.example.todo.ui.components.scrollIndicator
 import com.example.todo.ui.theme.OnListColor
 import com.example.todo.ui.theme.Palette
 import com.example.todo.ui.theme.parseColor
@@ -67,19 +68,19 @@ fun HomeScreen(
 ) {
   GlowBackground(Palette.Accent) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    LazyVerticalGrid(
-      columns = GridCells.Fixed(2),
+    val state = rememberLazyListState()
+    LazyColumn(
+      state = state,
       contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 8.dp, bottom = 120.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-      modifier = Modifier.fillMaxSize(),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.fillMaxSize().scrollIndicator(state, Palette.Accent),
     ) {
-      item(span = { GridItemSpan(maxLineSpan) }) { Header(data, onSettings) }
+      item(key = "header") { Header(onSettings) }
       if (data.lists.isEmpty()) {
-        item(span = { GridItemSpan(maxLineSpan) }) { EmptyState() }
+        item(key = "empty") { EmptyState() }
       }
       items(data.lists, key = { it.id }) { list ->
-        ListCard(list, onClick = { onOpen(list.id) }, onLongClick = { onEdit(list.id) }, modifier = Modifier.animateItem())
+        ListRow(list, onClick = { onOpen(list.id) }, onLongClick = { onEdit(list.id) }, modifier = Modifier.animateItem())
       }
     }
 
@@ -96,44 +97,30 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Header(data: AppData, onSettings: () -> Unit) {
+private fun Header(onSettings: () -> Unit) {
   val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault()))
-  val left = data.lists.sumOf { it.remaining }
-  Column(Modifier.padding(start = 4.dp, bottom = 12.dp)) {
+  Column(Modifier.padding(start = 4.dp, bottom = 14.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(date.uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.AccentSoft.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
       IconButton(onClick = onSettings) { Icon(MaterialIcons.Filled.Settings, "Settings", tint = Palette.TextSecondary) }
     }
     Text("My Lists", style = MaterialTheme.typography.displaySmall, color = Palette.TextPrimary)
-    Spacer(Modifier.height(6.dp))
-    Text(
-      when {
-        data.lists.isEmpty() -> "Nothing here yet"
-        left == 0 -> "All done. Enjoy the calm."
-        left == 1 -> "1 thing left to do"
-        else -> "$left things left to do"
-      },
-      style = MaterialTheme.typography.bodyLarge,
-      color = Palette.TextSecondary,
-    )
   }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListCard(list: TodoList, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ListRow(list: TodoList, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
   val color = parseColor(list.color)
   val haptic = LocalHapticFeedback.current
-  val shape = RoundedCornerShape(24.dp)
+  val shape = RoundedCornerShape(20.dp)
   val total = list.total
-  val done = total - list.remaining
-  Box(
+  Row(
     modifier
       .fillMaxWidth()
-      .height(164.dp)
       .clip(shape)
-      .background(Brush.verticalGradient(listOf(color.copy(alpha = 0.20f), Palette.Surface.copy(alpha = 0.92f))))
-      .border(1.dp, Brush.verticalGradient(listOf(color.copy(alpha = 0.35f), Color.White.copy(alpha = 0.04f))), shape)
+      .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.16f), Palette.Surface.copy(alpha = 0.92f))))
+      .border(1.dp, Brush.horizontalGradient(listOf(color.copy(alpha = 0.32f), Color.White.copy(alpha = 0.04f))), shape)
       .combinedClickable(
         onClick = onClick,
         onLongClick = {
@@ -142,36 +129,32 @@ private fun ListCard(list: TodoList, onClick: () -> Unit, onLongClick: () -> Uni
         },
         onLongClickLabel = "Edit list",
       )
-      .padding(16.dp),
+      .padding(horizontal = 14.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
-    Column(Modifier.fillMaxSize()) {
-      Row(verticalAlignment = Alignment.Top) {
-        IconBadge(ListIcons.get(list.icon), color, size = 42.dp)
-        Spacer(Modifier.weight(1f))
-        if (list.remaining > 0) {
-          Box(
-            Modifier.clip(RoundedCornerShape(10.dp)).background(color).padding(horizontal = 8.dp, vertical = 2.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            Text("${list.remaining}", style = MaterialTheme.typography.labelLarge, color = OnListColor, textAlign = TextAlign.Center)
-          }
+    IconBadge(ListIcons.get(list.icon), color, size = 44.dp)
+    Spacer(Modifier.width(14.dp))
+    Text(
+      list.name,
+      style = MaterialTheme.typography.titleMedium,
+      color = Palette.TextPrimary,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
+    )
+    Spacer(Modifier.width(16.dp))
+    Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+      when {
+        list.remaining > 0 -> Box(
+          Modifier.clip(RoundedCornerShape(10.dp)).background(color).padding(horizontal = 9.dp, vertical = 3.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text("${list.remaining}", style = MaterialTheme.typography.labelLarge, color = OnListColor, textAlign = TextAlign.Center)
+        }
+        total > 0 -> Box(Modifier.size(26.dp).clip(CircleShape).background(color.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+          Icon(MaterialIcons.Filled.Check, "All done", tint = color, modifier = Modifier.size(16.dp))
         }
       }
-      Spacer(Modifier.weight(1f))
-      Text(list.name, style = MaterialTheme.typography.titleMedium, color = Palette.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-      Spacer(Modifier.height(2.dp))
-      Text(
-        when {
-          total == 0 -> "Empty"
-          done == total -> "All done"
-          else -> "$done of $total done"
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = Palette.TextSecondary,
-        maxLines = 1,
-      )
-      Spacer(Modifier.height(10.dp))
-      ProgressLine(if (total == 0) 0f else done.toFloat() / total, color)
     }
   }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,8 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -143,6 +147,47 @@ fun ProgressLine(progress: Float, color: Color, modifier: Modifier = Modifier, h
           .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.7f), color))),
       )
     }
+  }
+}
+
+/**
+ * Slim scroll thumb in the right gutter of a [LazyColumn][androidx.compose.foundation.lazy.LazyColumn].
+ * Only drawn when the content is taller than the screen; faint at rest, brighter and a bit wider
+ * while scrolling. Content height is estimated from the average visible item size.
+ */
+@Composable
+fun Modifier.scrollIndicator(state: LazyListState, color: Color): Modifier {
+  val scrolling = state.isScrollInProgress
+  val active by animateFloatAsState(
+    if (scrolling) 1f else 0f,
+    tween(if (scrolling) 150 else 500, delayMillis = if (scrolling) 0 else 700),
+    label = "scrollThumb",
+  )
+  return drawWithContent {
+    drawContent()
+    val info = state.layoutInfo
+    val visible = info.visibleItemsInfo
+    if (visible.isEmpty()) return@drawWithContent
+    val viewport = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+    val avg = visible.sumOf { it.size + info.mainAxisItemSpacing }.toFloat() / visible.size
+    val content = avg * info.totalItemsCount + info.afterContentPadding
+    if (content <= viewport * 1.05f) return@drawWithContent
+
+    val first = visible.first()
+    val fraction = ((first.index * avg - first.offset) / (content - viewport)).coerceIn(0f, 1f)
+    val margin = 8.dp.toPx()
+    val track = size.height - margin * 2
+    val thumb = (track * viewport / content).coerceIn(32.dp.toPx(), track)
+    val w = 3.dp.toPx() + 1.5f.dp.toPx() * active
+    val x = size.width - 6.dp.toPx() - w
+    val y = margin + fraction * (track - thumb)
+    val a = 0.28f + 0.62f * active
+    drawRoundRect(
+      Brush.verticalGradient(listOf(color.copy(alpha = a), color.copy(alpha = a * 0.55f)), startY = y, endY = y + thumb),
+      topLeft = Offset(x, y),
+      size = Size(w, thumb),
+      cornerRadius = CornerRadius(w / 2),
+    )
   }
 }
 
