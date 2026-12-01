@@ -211,7 +211,8 @@ private fun updateRow(updater: Updater, state: Updater.State): UpdateRow {
       UpdateRow("Update to ${state.version}", "Tap to download (%.1f MB) and install. Your lists stay.".format(Locale.US, state.bytes / 1_048_576.0))
     is Updater.State.Downloading -> UpdateRow("Downloading ${state.version}…", "${state.percent}%", busy = true)
     Updater.State.Installing -> UpdateRow("Installing…", "Confirm the update when Android asks.", busy = true)
-    is Updater.State.Failed -> UpdateRow("Check for updates", state.message)
+    is Updater.State.Failed ->
+      UpdateRow(if (state.message == Updater.PLAY_PROTECT_HINT) "Update blocked" else "Check for updates", state.message)
   }
 }
 

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.util.Log
 import com.example.todo.TodoApp
 import java.io.File
 import java.net.HttpURLConnection
@@ -100,12 +101,22 @@ class Updater(private val context: Context) {
   }
 
   internal fun onInstallResult(status: Int, message: String?) {
-    _state.value = when (status) {
-      PackageInstaller.STATUS_SUCCESS -> State.Idle
-      // Cancelled, or Android first sent the user to allow Todo as an install source: one tap retries.
-      PackageInstaller.STATUS_FAILURE_ABORTED -> available ?: State.Idle
+    Log.i(TAG, "install result: status=$status message=$message")
+    val verification = message?.contains("VERIFICATION", ignoreCase = true) == true
+    _state.value = when {
+      status == PackageInstaller.STATUS_SUCCESS -> State.Idle
+      // Google Play Protect refused the APK (it doesn't know this signing key). It reports this as
+      // an abort, which used to look like nothing happened.
+      verification || status == PackageInstaller.STATUS_FAILURE_BLOCKED -> State.Failed(PLAY_PROTECT_HINT)
+      else -> when (status) {
+      // Cancelled by the user (or sent to allow Todo as an install source first): one tap retries.
+      // Other aborts carry a reason worth showing instead of silently resetting.
+      PackageInstaller.STATUS_FAILURE_ABORTED ->
+        if (message == null || listOf("rejected", "cancel").any { message.contains(it, ignoreCase = true) }) available ?: State.Idle
+        else State.Failed("Install failed: $message")
       PackageInstaller.STATUS_FAILURE_CONFLICT -> State.Failed("Update rejected: this release is signed with a different key than the installed app.")
       else -> State.Failed("Install failed${message?.let { ": $it" } ?: "."}")
+      }
     }
   }
 
@@ -188,6 +199,9 @@ class Updater(private val context: Context) {
   internal data class Asset(val name: String, val size: Long = 0, @SerialName("browser_download_url") val url: String)
 
   companion object {
+    private const val TAG = "Updater"
+    const val PLAY_PROTECT_HINT =
+      "Blocked by Play Protect. Tap to retry, then choose “More details” → “Install anyway”."
     private const val LATEST_URL = "https://api.github.com/repos/dario-wat/todo-app-android/releases/latest"
     private val json = Json { ignoreUnknownKeys = true }
 
