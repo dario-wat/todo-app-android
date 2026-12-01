@@ -25,10 +25,16 @@ data class Sublist(
   val name: String,
   /** When true, checked items disappear from the list instead of moving to "Completed". */
   val hideChecked: Boolean = false,
+  /**
+   * False makes this a plain list: no checkboxes, every item always shown. Items keep their
+   * checked flag so switching back restores the previous state.
+   */
+  val checklist: Boolean = true,
   val items: List<TodoItem> = emptyList(),
 ) {
-  val remaining get() = items.count { !it.checked }
-  val done get() = items.count { it.checked }
+  /** Open to-dos; plain lists have none. */
+  val remaining get() = if (checklist) items.count { !it.checked } else 0
+  val done get() = if (checklist) items.count { it.checked } else 0
 }
 
 @Serializable
@@ -43,6 +49,8 @@ data class TodoList(
 ) {
   val remaining get() = sublists.sumOf { it.remaining }
   val total get() = sublists.sumOf { it.items.size }
+  /** Items in checklist tabs, i.e. ones that can be "done". */
+  val checkable get() = sublists.filter { it.checklist }.sumOf { it.items.size }
 }
 
 data class AppData(val lists: List<TodoList>) {

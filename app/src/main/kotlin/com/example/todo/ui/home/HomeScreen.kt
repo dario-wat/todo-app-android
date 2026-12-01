@@ -114,7 +114,7 @@ private fun ListRow(list: TodoList, onClick: () -> Unit, onLongClick: () -> Unit
   val color = parseColor(list.color)
   val haptic = LocalHapticFeedback.current
   val shape = RoundedCornerShape(20.dp)
-  val total = list.total
+  val total = list.checkable
   Row(
     modifier
       .fillMaxWidth()

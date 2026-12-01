@@ -11,11 +11,12 @@ import kotlinx.serialization.json.Json
 //   "lists": [
 //     { "id": "...", "name": "Groceries", "color": "#4ADE80", "icon": "cart",
 //       "sublists": [
-//         { "id": "...", "name": "Supermarket", "hideChecked": true,
+//         { "id": "...", "name": "Supermarket", "hideChecked": true, "checklist": true,
 //           "items": [ { "id": "...", "text": "Milk", "checked": false, "createdAt": 0 } ] } ] } ]
 // }
 //
 // Only "name" (lists, sublists) and "text" (items) are required; everything else has a default.
+// "checklist": false makes a tab a plain list (no checkboxes).
 // ---------------------------------------------------------------------------------------------
 
 @Serializable

@@ -1,5 +1,6 @@
 package com.example.todo.ui.edit
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -206,7 +207,7 @@ private val DarkSheetProperties = ModalBottomSheetProperties(
   isAppearanceLightNavigationBars = false,
 )
 
-/** Settings for one tab: rename, hide-checked behaviour, delete. */
+/** Settings for one tab: rename, checklist vs plain list, hide-checked behaviour, delete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SublistSheet(
@@ -214,12 +215,13 @@ fun SublistSheet(
   color: Color,
   canDelete: Boolean,
   onDismiss: () -> Unit,
-  onSave: (name: String, hideChecked: Boolean) -> Unit,
+  onSave: (name: String, hideChecked: Boolean, checklist: Boolean) -> Unit,
   onDelete: () -> Unit,
 ) {
   val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var name by rememberSaveable(sublist.id) { mutableStateOf(sublist.name) }
   var hide by rememberSaveable(sublist.id) { mutableStateOf(sublist.hideChecked) }
+  var checklist by rememberSaveable(sublist.id) { mutableStateOf(sublist.checklist) }
   var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Palette.SurfaceHigh, properties = DarkSheetProperties) {
@@ -237,36 +239,20 @@ fun SublistSheet(
         modifier = Modifier.fillMaxWidth(),
       )
       Spacer(Modifier.height(16.dp))
-      Row(
-        Modifier
-          .fillMaxWidth()
-          .clip(RoundedCornerShape(18.dp))
-          .background(Color.White.copy(alpha = 0.04f))
-          .clickable { hide = !hide }
-          .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Column(Modifier.weight(1f)) {
-          Text("Hide checked items", style = MaterialTheme.typography.titleMedium, color = Palette.TextPrimary)
-          Spacer(Modifier.height(2.dp))
-          Text(
+      SettingSwitch(
+        "Checklist",
+        if (checklist) "Items have checkboxes." else "A plain list, no checkboxes.",
+        checklist, color,
+      ) { checklist = it }
+      AnimatedVisibility(checklist) {
+        Column {
+          Spacer(Modifier.height(8.dp))
+          SettingSwitch(
+            "Hide checked items",
             if (hide) "Checked items disappear from this tab." else "Checked items stay, under “Completed”.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Palette.TextSecondary,
-          )
+            hide, color,
+          ) { hide = it }
         }
-        Spacer(Modifier.width(12.dp))
-        Switch(
-          checked = hide,
-          onCheckedChange = { hide = it },
-          colors = SwitchDefaults.colors(
-            checkedTrackColor = color,
-            checkedThumbColor = OnListColor,
-            uncheckedTrackColor = Palette.SurfaceHigher,
-            uncheckedBorderColor = Palette.Outline,
-            uncheckedThumbColor = Palette.TextSecondary,
-          ),
-        )
       }
       Spacer(Modifier.height(8.dp))
       SheetAction(MaterialIcons.Filled.Delete, if (canDelete) "Delete tab" else "Delete tab (a list needs at least one)", Palette.Danger, enabled = canDelete) {
@@ -274,7 +260,7 @@ fun SublistSheet(
       }
       Spacer(Modifier.height(16.dp))
       Button(
-        onClick = { onSave(name.trim(), hide) },
+        onClick = { onSave(name.trim(), hide, checklist) },
         enabled = name.isNotBlank(),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = OnListColor, disabledContainerColor = Palette.SurfaceHigher),
         shape = RoundedCornerShape(18.dp),
@@ -296,6 +282,37 @@ fun SublistSheet(
         onDelete()
       },
       destructive = true,
+    )
+  }
+}
+
+@Composable
+private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, color: Color, onChange: (Boolean) -> Unit) {
+  Row(
+    Modifier
+      .fillMaxWidth()
+      .clip(RoundedCornerShape(18.dp))
+      .background(Color.White.copy(alpha = 0.04f))
+      .clickable { onChange(!checked) }
+      .padding(16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(Modifier.weight(1f)) {
+      Text(title, style = MaterialTheme.typography.titleMedium, color = Palette.TextPrimary)
+      Spacer(Modifier.height(2.dp))
+      Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Palette.TextSecondary)
+    }
+    Spacer(Modifier.width(12.dp))
+    Switch(
+      checked = checked,
+      onCheckedChange = onChange,
+      colors = SwitchDefaults.colors(
+        checkedTrackColor = color,
+        checkedThumbColor = OnListColor,
+        uncheckedTrackColor = Palette.SurfaceHigher,
+        uncheckedBorderColor = Palette.Outline,
+        uncheckedThumbColor = Palette.TextSecondary,
+      ),
     )
   }
 }

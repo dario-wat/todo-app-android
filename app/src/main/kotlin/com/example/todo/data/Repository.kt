@@ -98,8 +98,8 @@ class Repository(private val context: Context) {
     return sub
   }
 
-  fun editSublist(listId: String, subId: String, name: String, hideChecked: Boolean) =
-    updateSub(listId, subId) { it.copy(name = name.trim(), hideChecked = hideChecked) }
+  fun editSublist(listId: String, subId: String, name: String, hideChecked: Boolean, checklist: Boolean) =
+    updateSub(listId, subId) { it.copy(name = name.trim(), hideChecked = hideChecked, checklist = checklist) }
 
   /** The last remaining tab can't be deleted. */
   fun deleteSublist(listId: String, subId: String) =

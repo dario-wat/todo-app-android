@@ -93,6 +93,7 @@ import com.example.todo.ui.components.AppIcons
 import com.example.todo.ui.components.GlowBackground
 import com.example.todo.ui.components.IconBadge
 import com.example.todo.ui.components.ListIcons
+import com.example.todo.ui.components.linkify
 import com.example.todo.ui.components.ProgressLine
 import com.example.todo.ui.components.RoundCheck
 import com.example.todo.ui.components.SectionLabel
@@ -224,8 +225,8 @@ fun ListScreen(list: TodoList, repo: Repository, onBack: () -> Unit, onDeleted: 
       SublistSheet(
         sub, accent, canDelete = subs.size > 1,
         onDismiss = { tabSettings = null },
-        onSave = { n, hide ->
-          repo.editSublist(list.id, sub.id, n, hide)
+        onSave = { n, hide, checklist ->
+          repo.editSublist(list.id, sub.id, n, hide, checklist)
           tabSettings = null
         },
         onDelete = {
@@ -372,7 +373,7 @@ private fun SublistPage(
   // Keep a newly added item in view.
   var lastCount by remember(sub.id) { mutableIntStateOf(sub.items.size) }
   LaunchedEffect(sub.items.size) {
-    if (sub.items.size > lastCount && open.isNotEmpty()) state.animateScrollToItem(open.size)
+    if (sub.items.size > lastCount) state.animateScrollToItem(if (sub.checklist) open.size else sub.items.size)
     lastCount = sub.items.size
   }
 
@@ -384,6 +385,13 @@ private fun SublistPage(
   ) {
     item(key = "header") { PageHeader(sub, color, onSettings) }
     if (sub.items.isEmpty()) item(key = "empty") { EmptyPage(sub, color, Modifier.animateItem()) }
+    if (!sub.checklist) {
+      // Plain list: every item, in order, no checkboxes.
+      items(sub.items, key = { it.id }) { item ->
+        ItemRow(item, color, { onToggle(item) }, { onEdit(item) }, { onDelete(item) }, Modifier.animateItem(), checklist = false)
+      }
+      return@LazyColumn
+    }
     items(open, key = { it.id }) { item ->
       ItemRow(item, color, { onToggle(item) }, { onEdit(item) }, { onDelete(item) }, Modifier.animateItem())
     }
@@ -412,11 +420,15 @@ private fun PageHeader(sub: Sublist, color: Color, onSettings: () -> Unit) {
   Column(Modifier.padding(start = 4.dp, bottom = 6.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(
-        if (total == 0) "No items" else "${sub.done} of $total done",
+        when {
+          total == 0 -> "No items"
+          !sub.checklist -> if (total == 1) "1 item" else "$total items"
+          else -> "${sub.done} of $total done"
+        },
         style = MaterialTheme.typography.labelMedium,
         color = Palette.TextSecondary,
       )
-      if (sub.hideChecked) {
+      if (sub.checklist && sub.hideChecked) {
         Spacer(Modifier.width(8.dp))
         Text(
           "Hiding checked",
@@ -430,13 +442,21 @@ private fun PageHeader(sub: Sublist, color: Color, onSettings: () -> Unit) {
         Icon(AppIcons.Tune, "Tab settings", tint = Palette.TextTertiary, modifier = Modifier.size(20.dp))
       }
     }
-    ProgressLine(if (total == 0) 0f else sub.done.toFloat() / total, color, modifier = Modifier.padding(end = 4.dp))
+    if (sub.checklist) ProgressLine(if (total == 0) 0f else sub.done.toFloat() / total, color, modifier = Modifier.padding(end = 4.dp))
   }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ItemRow(item: TodoItem, color: Color, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+private fun ItemRow(
+  item: TodoItem,
+  color: Color,
+  onToggle: () -> Unit,
+  onEdit: () -> Unit,
+  onDelete: () -> Unit,
+  modifier: Modifier = Modifier,
+  checklist: Boolean = true,
+) {
   val dismiss = rememberSwipeToDismissBoxState()
   val haptic = LocalHapticFeedback.current
   val shape = RoundedCornerShape(14.dp)
@@ -454,16 +474,19 @@ private fun ItemRow(item: TodoItem, color: Color, onToggle: () -> Unit, onEdit: 
       }
     },
   ) {
-    val textColor by animateColorAsState(if (item.checked) Palette.TextTertiary else Palette.TextPrimary, label = "text")
+    val checked = checklist && item.checked
+    val textColor by animateColorAsState(if (checked) Palette.TextTertiary else Palette.TextPrimary, label = "text")
+    val text = remember(item.text, color) { linkify(item.text, color) }
     Row(
       Modifier
         .fillMaxWidth()
         .heightIn(min = 44.dp)
         .clip(shape)
         .background(Palette.Surface)
-        .border(1.dp, if (item.checked) Color.White.copy(alpha = 0.03f) else Color.White.copy(alpha = 0.06f), shape)
+        .border(1.dp, if (checked) Color.White.copy(alpha = 0.03f) else Color.White.copy(alpha = 0.06f), shape)
         .combinedClickable(
-          onClick = onToggle,
+          // In a plain list there's nothing to toggle, so a tap edits.
+          onClick = if (checklist) onToggle else onEdit,
           onLongClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             onEdit()
@@ -473,13 +496,17 @@ private fun ItemRow(item: TodoItem, color: Color, onToggle: () -> Unit, onEdit: 
         .padding(start = 2.dp, end = 14.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      RoundCheck(item.checked, color, onToggle, size = 21.dp)
-      Spacer(Modifier.width(2.dp))
+      if (checklist) {
+        RoundCheck(item.checked, color, onToggle, size = 21.dp)
+        Spacer(Modifier.width(2.dp))
+      } else {
+        Box(Modifier.padding(start = 16.dp, end = 14.dp).size(7.dp).clip(CircleShape).background(color.copy(alpha = 0.85f)))
+      }
       Text(
-        item.text,
+        text,
         style = MaterialTheme.typography.bodyLarge,
         color = textColor,
-        textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
+        textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
         modifier = Modifier.weight(1f).padding(vertical = 9.dp),
       )
     }
